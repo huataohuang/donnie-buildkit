@@ -34,21 +34,25 @@ jobs:
         run: |
           set -e
           X64=$(ls assets/*mac-x64*.dmg | head -1)
-          hdiutil attach -readonly -nobrowse "$X64"
-          V=$(ls -dt /Volumes/* | head -1)
-          python3 scripts/extract-brand.py "$V/Donnie.app/Contents/Resources/app.asar" donnie-plugin/
-          hdiutil detach "$V" -force
+          OUT=$(hdiutil attach -readonly -nobrowse "$X64")
+          DEV=$(echo "$OUT" | grep -oE '^/dev/disk[0-9]+' | tail -1)
+          VOL=$(echo "$OUT" | grep -oE '/Volumes/.*$' | tail -1)
+          echo "mounted: dev=$DEV volume=$VOL"
+          python3 scripts/extract-brand.py "$VOL/Donnie.app/Contents/Resources/app.asar" donnie-plugin/
+          hdiutil detach "$DEV" -force || true
           shasum -a 256 donnie-plugin/index.js donnie-plugin/client.js
 
       - name: Mount arm64 DMG and copy to local disk
         run: |
           set -e
           ARM=$(ls assets/*mac-arm64*.dmg | head -1)
-          hdiutil attach -readonly -nobrowse "$ARM"
-          V=$(ls -dt /Volumes/* | head -1)
+          OUT=$(hdiutil attach -readonly -nobrowse "$ARM")
+          DEV=$(echo "$OUT" | grep -oE '^/dev/disk[0-9]+' | tail -1)
+          VOL=$(echo "$OUT" | grep -oE '/Volumes/.*$' | tail -1)
+          echo "mounted: dev=$DEV volume=$VOL"
           mkdir -p appcopy
-          ditto "$V/Donnie.app" appcopy/Donnie.app
-          hdiutil detach "$V" -force
+          ditto "$VOL/Donnie.app" appcopy/Donnie.app
+          hdiutil detach "$DEV" -force || true
           du -sh appcopy/Donnie.app
 
       - name: Diagnose native-library code signatures (arm64 enforces signing)

@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/arm64-gate.yml'
-      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
@@ -38,9 +37,31 @@ jobs:
           DEV=$(echo "$OUT" | grep -oE '^/dev/disk[0-9]+' | tail -1)
           VOL=$(echo "$OUT" | grep -oE '/Volumes/.*$' | tail -1)
           echo "mounted: dev=$DEV volume=$VOL"
-          python3 scripts/extract-brand.py "$VOL/Donnie.app/Contents/Resources/app.asar" donnie-plugin/
-          hdiutil detach "$DEV" -force || true
+          node - "$VOL/Donnie.app/Contents/Resources/app.asar" donnie-plugin <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const [asar, outdir] = process.argv.slice(2);
+          const fd = fs.openSync(asar, 'r');
+          const head = Buffer.alloc(16);
+          fs.readSync(fd, head, 0, 16, 0);
+          const jsonLen = head.readUInt32LE(12);
+          const buf = Buffer.alloc(jsonLen);
+          fs.readSync(fd, buf, 0, jsonLen, 16);
+          const header = JSON.parse(buf.toString('utf8'));
+          const base = 8 + head.readUInt32LE(4);
+          const brand = header.files.dsh.files.node_modules.files['@donnie'].files.brand.files;
+          for (const name of ['index.js', 'client.js']) {
+            const e = brand[name];
+            const data = Buffer.alloc(e.size);
+            fs.readSync(fd, data, 0, e.size, base + Number(e.offset));
+            fs.writeFileSync(path.join(outdir, name), data);
+            console.log(path.join(outdir, name) + ': ' + data.length + ' bytes');
+          }
+          EOF
+          test -s donnie-plugin/index.js || { echo '提取失败：index.js 不存在或为空'; exit 1; }
+          test -s donnie-plugin/client.js || { echo '提取失败：client.js 不存在或为空'; exit 1; }
           shasum -a 256 donnie-plugin/index.js donnie-plugin/client.js
+          hdiutil detach "$DEV" -force || true
 
       - name: Mount arm64 DMG and copy to local disk
         run: |

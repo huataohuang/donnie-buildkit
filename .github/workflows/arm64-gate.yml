@@ -1,5 +1,20 @@
 name: arm64-cloud-gate
 
+# 在 GitHub 托管的 Apple Silicon (macos-15 / arm64) 真机上：
+#   1. 从 Release 下载 arm64 / x64 DMG 与门禁脚本；
+#   2. 从 x64 包提取 brand 源码参照（x64 门禁 59/59 已证明其与源码逐字节一致）；
+#   3. 对 arm64 包诊断全部 .node 原生组件的代码签名（arm64 强制签名）；
+#   4. 跑 59 条正式门禁（验证代理链路：监听 / CORS / secret / CSRF / 路径白名单）；
+#   5. 门禁失败则 ad-hoc 重签全部原生组件/Helper/主程序、重打 DMG 并复跑门禁；
+#   6. 启动 arm64 app 抓主进程/渲染进程日志，诊断「页面空白无登录框」；
+#   7. 日志与修复后的 DMG 作为 artifact 上传。
+#
+# 2026-11-30 修复记录：
+#   - smoke-proxy.mjs 之前下载到 assets/，门禁却 cd donnie-plugin 找它
+#     → MODULE_NOT_FOUND，门禁从未真正执行，exit=1 还误触发了「重签修复」空转。
+#     现增加 cp 步骤，让脚本与提取出的 index.js/client.js 同目录（脚本用 HERE 定位源码）。
+#   - 新增白屏诊断步骤：直接运行 arm64 二进制并开启 Electron 日志，抓 stderr 与崩溃报告。
+
 on:
   push:
     branches: [main]
@@ -27,6 +42,13 @@ jobs:
             --pattern '*mac-arm64-unsigned.dmg' \
             --pattern '*mac-x64-unsigned.dmg' \
             --pattern 'smoke-proxy.mjs'
+          # ===== 关键修复 =====
+          # smoke-proxy.mjs 用自身所在目录 HERE 定位 index.js / client.js 做字节一致性断言，
+          # 必须和从 x64 包提取出的 brand 文件放在同一目录。
+          # 之前脚本留在 assets/，门禁 cd donnie-plugin 找不到它 → MODULE_NOT_FOUND，
+          # 门禁从未真正执行，exit=1 还误触发了多余的「重签修复」空转。
+          cp assets/smoke-proxy.mjs donnie-plugin/smoke-proxy.mjs
+          shasum -a 256 donnie-plugin/smoke-proxy.mjs
           ls -lh assets
 
       - name: Extract reference sources from the x64 DMG
@@ -103,6 +125,7 @@ jobs:
           node smoke-proxy.mjs --app 2>&1 | tee "$GITHUB_WORKSPACE/gate.log"
           echo "GATE_EXIT=${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/gate.env"
           cat "$GITHUB_WORKSPACE/gate.env"
+          test -s "$GITHUB_WORKSPACE/gate.log" || { echo '门禁日志为空，疑似脚本未执行'; exit 3; }
 
       - name: If gate failed - ad-hoc re-sign natives/helpers/app, rebuild DMG, re-run gate
         if: always()
@@ -132,7 +155,34 @@ jobs:
           echo '=== 修复包复跑 59 条门禁 ==='
           cd donnie-plugin
           DSH_SMOKE_APP_PATH="$GITHUB_WORKSPACE/appcopy/Donnie.app" node smoke-proxy.mjs --app 2>&1 | tee "$GITHUB_WORKSPACE/gate-fixed.log"
-          tail -4 "$GITHUB_WORKSPACE/gate-fixed.log"
+          tail -6 "$GITHUB_WORKSPACE/gate-fixed.log"
+
+      - name: Launch arm64 app and capture logs (white-screen diagnosis)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          APP="$GITHUB_WORKSPACE/appcopy/Donnie.app"
+          BIN="$APP/Contents/MacOS/Donnie"
+          LOG="$GITHUB_WORKSPACE/app-launch.log"
+          echo '=== 启动 arm64 app 抓主/渲染进程日志（诊断白屏）==='
+          xattr -cr "$APP" 2>/dev/null || true
+          export ELECTRON_ENABLE_LOGGING=1
+          "$BIN" --enable-logging=stderr --v=1 > "$LOG" 2>&1 &
+          APGPID=$!
+          echo "启动 PID=$APGPID"
+          sleep 15
+          echo '=== 进程是否存活 ==='
+          ps -p $APGPID -o pid,ppid,stat,command 2>/dev/null || echo '主进程已退出'
+          echo '=== app-launch.log（尾部 150 行）==='
+          tail -150 "$LOG" 2>/dev/null || echo '无日志'
+          echo '=== 崩溃报告（近 5 分钟，Donnie/Electron）==='
+          find ~/Library/Logs/DiagnosticReports -type f -mmin -5 $ -iname '*Donnie*' -o -iname '*Electron*' $ 2>/dev/null | head -5 | while read -r f; do
+            echo "--- $f ---"
+            head -50 "$f"
+          done
+          kill $APGPID 2>/dev/null || true
+          pkill -f 'Donnie.app/Contents/MacOS/Donnie' 2>/dev/null || true
+          echo '=== 诊断完成 ==='
 
       - name: Upload logs and fixed DMG
         if: always()
@@ -143,5 +193,6 @@ jobs:
             gate.log
             gate.env
             gate-fixed.log
+            app-launch.log
             fixed/*.dmg
           if-no-files-found: ignore

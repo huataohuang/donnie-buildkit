@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""从 app.asar 中提取 @donnie/brand 的 index.js / client.js 作为门禁源码参照。
-
-x64 封装包已通过 59 条门禁断言「包内 brand 文件与源码逐字节一致」，
-因此从 x64 包提出的文件等价于仓库源码，可直接供 smoke-proxy.mjs 的
-字节一致性断言使用。
-
-用法: python3 extract-brand.py <app.asar> <输出目录>
-"""
+"""从 app.asar 中提取 @donnie/brand 的 index.js / client.js 作为门禁源码参照。"""
 import json
 import os
 import struct

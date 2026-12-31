@@ -1,0 +1,2 @@
+# 保持 shell/ 字节原样，避免 autocrlf 转换导致 verification/checksums.sha256 校验失败
+shell/** -text

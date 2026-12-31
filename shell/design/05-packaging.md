@@ -408,3 +408,37 @@ Windows 无 `sha256sum` 时用 `Get-FileHash -Algorithm SHA256` 或 Python 逐�
 3. 锚点预检 FAIL 即中止；`--force` 只放行 D14 版本区间，不得放宽其他 FAIL，不得篡改测试断言。
 4. 启动/部署环境清理 `ELECTRON_RUN_AS_NODE` / `NODE_OPTIONS` / `NODE_EXTRA_CA_CERTS`；本机 `fs.cpSync` 递归复制整目录触发 `0xC0000409`，批量复制必须逐文件处理。
 5. 官方自动更新通道必须关闭（`electron-builder-config.mjs` 已含覆盖），否则一次官方更新会冲掉整个品牌层。
+
+## 6. 0.4.1 在线融合封装（GitHub Actions）
+
+与 0.2.2 的「先封装再改 asar」路线不同，0.4.x 采用**源码级最小覆盖 + GitHub 托管 runner 在线打包**：
+
+- 品牌源：`huataohuang/donnie-buildkit` 的 `shell/`（即本目录发布镜像）。
+- 上游源：`huataohuang/deepseek-harness@master`（`0.4.1-alpha.1`），两仓不合并。
+- Workflow：`.github/workflows/build-installers.yml`（`workflow_dispatch`，输入 `dsh_ref` 与 `target`）。
+- 覆盖脚本：`shell/tools/overlay-minimal-041.py`。阶段 0 差异评估证明 `source-overrides/tier1/` 的 28 个文件基于 0.2.2，其中 5 个代码文件与 0.4.1 差 239–872 行且 2 个文件已删除，整层覆盖会回退上游数千行改动；故改为仅覆盖品牌资产 + 精确合并点。
+
+**覆盖清单（锚点缺失即 exit 1，不做静默降级）**
+1. `pnpm-workspace.yaml` 增加 `donnie/*`；`donnie/brand/` 安装 `shell/plugin/` 品牌插件。
+2. `bundles.ts` 的 web profile 增加 `@donnie/brand`；`apps/cli/package.json` 增加依赖。
+3. `package-target.ts` 将 `donnie/brand` 打入 `packedDsh`；`DeepSeek Harness.app` → `Donnie.app`。
+4. `electron-builder-config.mjs`：`productName`/`executableName`/`artifactName`/`protocols` 改为 Donnie。
+5. `desktop-build-paths.mjs`：`unpackedDesktopPaths` 定位改为 `Donnie.exe` / `Donnie.app` / `MacOS/Donnie`。
+6. `packages/computer-use/cua-macos/native/Package.swift`：`swiftLanguageModes [.v6]` → `[.v5]`（适配 GitHub `macos-15` 的 Xcode 16.4 严格并发检查，不改 Swift 业务源码）。
+7. `apps/desktop/scripts/smoke-runtime.ts`：Office 冒烟转换等待 120s → 300s（避免 Intel runner 冷启动超时）。
+8. `copy_assets()` 复制 `tier1/` 中的 12 个品牌图标/web public/cli 启动器资产。
+9. `write_env_templates()` 写非密占位 `.env.windows` / `.env.macos`（0.4.1 打包前置要求，无任何真实凭据）。
+
+**触发方式**：GitHub 仓库 Actions → `Donnie 在线封装（0.4.x 融合 canary）` → Run workflow，`dsh_ref=master`，`target` 选 `win-x64` / `mac-arm64` / `mac-x64`；Runner 分别为 `windows-latest`、`macos-15`、`macos-15-intel`。产物名 `donnie-<version>-<os>-<arch>-unsigned.exe` / `.dmg`，通过 Actions Artifacts 下载。
+
+**2026-12-31 canary 验证结果**
+
+| 目标 | 结果 | 关键产物 / 说明 |
+| --- | --- | --- |
+| `win-x64` | PASS（Run 52981057161） | `donnie-0.4.1-alpha.1-win-x64-unsigned.exe`，打包后冒烟（含 `Donnie.exe` 启动、Office 转换、CLI 离线插件）全过 |
+| `mac-arm64` | PASS（Run 52988100021） | `donnie-0.4.1-alpha.1-mac-arm64-unsigned.dmg`，12/12 门禁 + 冒烟全过 |
+| `mac-x64` | 见仓库最新 Run | 已修复 Xcode Swift 6 并发与 Office 冷启动超时两项上游兼容问题 |
+
+**分发注意**：当前产物为未签名包，Windows 会触发 SmartScreen 提示；macOS 首次打开需 `xattr -cr <app/dmg>` 或复用 `arm64-gate.yml` 的 ad-hoc 重签流程。正式对外分发需在 GitHub Secrets 配置 Windows PFX / Apple Developer 证书，严禁把证书或密钥写入仓库。
+
+**同步口径**：本目录 `DonnieShell-Dist/` 为本地开发源，GitHub `shell/` 为发布镜像；改动 `shell/tools/overlay-minimal-041.py` 后须重算 `verification/checksums.sha256`（当前 173 条）并双向同步。

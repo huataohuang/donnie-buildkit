@@ -1,0 +1,19 @@
+#!/bin/sh
+# Run the installed CLI without changing the invoking shell or working directory.
+set -e
+launcher=$0
+while [ -L "$launcher" ]; do
+  directory=$(CDPATH= cd -- "$(dirname -- "$launcher")" && pwd -P)
+  target=$(readlink "$launcher")
+  case "$target" in
+    /*) launcher=$target ;;
+    *) launcher=$directory/$target ;;
+  esac
+done
+resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
+# The executable name follows the branded product (CFBundleExecutable), so the
+# launcher keeps working across rebrands; fall back to the official name.
+bundle_dir=$(CDPATH= cd -- "$resources/.." && pwd -P)
+exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle_dir/Contents/Info.plist" 2>/dev/null || true)
+[ -n "$exe" ] || exe="DeepSeek Harness"
+ELECTRON_RUN_AS_NODE=1 exec "$bundle_dir/Contents/MacOS/$exe" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"

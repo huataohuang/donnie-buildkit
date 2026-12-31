@@ -1,0 +1,16 @@
+{
+  "donnie.account.label": "Donnie 账户",
+  "donnie.account.balance": "账户余额",
+  "donnie.account.recharge": "充值",
+  "donnie.account.usage": "本月用量",
+  "donnie.account.disconnected": "未连接 imatrix",
+  "donnie.account.connectHint": "填入 API Key 后连接",
+  "donnie.account.keyPlaceholder": "粘贴 imatrix API Key（imx-…）",
+  "donnie.account.connect": "连接",
+  "donnie.account.modelPreference": "模型偏好",
+  "donnie.account.tier.daily": "日常",
+  "donnie.account.tier.pro": "专业",
+  "donnie.account.tier.gen": "生成",
+  "donnie.account.detail": "用量明细",
+  "donnie.account.noData": "连接后显示"
+}

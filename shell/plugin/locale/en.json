@@ -1,0 +1,16 @@
+{
+  "donnie.account.label": "Donnie Account",
+  "donnie.account.balance": "Balance",
+  "donnie.account.recharge": "Recharge",
+  "donnie.account.usage": "Usage this month",
+  "donnie.account.disconnected": "imatrix not connected",
+  "donnie.account.connectHint": "Paste an API key to connect",
+  "donnie.account.keyPlaceholder": "Paste imatrix API key (imx-…)",
+  "donnie.account.connect": "Connect",
+  "donnie.account.modelPreference": "Model preference",
+  "donnie.account.tier.daily": "Daily",
+  "donnie.account.tier.pro": "Pro",
+  "donnie.account.tier.gen": "Generate",
+  "donnie.account.detail": "Usage detail",
+  "donnie.account.noData": "Connect to view"
+}

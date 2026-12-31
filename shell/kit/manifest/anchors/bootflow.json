@@ -1,0 +1,95 @@
+{
+  "id": "bootflow",
+  "target": "lib/main.js + lib/welcome/welcome.js + renderer/welcome.css",
+  "anchors": [
+    {
+      "id": "welcome-mascot-src",
+      "target": "lib/welcome/welcome.js",
+      "evidence": "orig welcome.js @226303",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "src:\"assets/donnie-welcome.png\"",
+          "replace": "src:\"donnie-logo.png\""
+        }
+      ]
+    },
+    {
+      "id": "welcome-tagline",
+      "target": "lib/welcome/welcome.js",
+      "evidence": "orig welcome.js @226545",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "P.jsxs(\"div\",{id:\"tagline\",className:\"tagline\",hidden:j!==\"entry\",children:[P.jsxs(\"h1\",{id:\"welcome-heading\",children:[P.jsx(\"span\",{children:x.welcomeTaglineBefore}),P.jsx(\"em\",{children:x.welcomeTaglineBrand}),P.jsx(\"span\",{children:x.welcomeTaglineAfter})]}),P.jsx(\"p\",{id:\"welcome-description\",children:x.welcomeDescription})]})",
+          "replace": "P.jsx(\"div\",{id:\"tagline\",className:\"tagline\",children:P.jsx(\"span\",{className:\"tagline-slogan\",children:\"甜一点，强很多。\"})})"
+        }
+      ]
+    },
+    {
+      "id": "canary-single-instance",
+      "target": "lib/main.js",
+      "evidence": "orig main.js @613323",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "function claimDesktopSingleInstance(application, focusOwner) {\n\tif (!application.requestSingleInstanceLock()) {\n\t\tapplication.quit();\n\t\treturn false;\n\t}\n\tapplication.on(\"second-instance\", focusOwner);\n\treturn true;\n}",
+          "replace": "function claimDesktopSingleInstance(application, focusOwner) {\n\tif (!application.requestSingleInstanceLock()) {\n\t\ttry { appendFileSync(\"D:\\\\DSH 改造\\\\_boot-canary.log\", \"[\" + new Date().toISOString() + \"] single-instance FAILED (another instance running), pid=\" + process.pid + \"\\n\"); } catch (e) {}\n\t\tapplication.quit();\n\t\treturn false;\n\t}\n\ttry { appendFileSync(\"D:\\\\DSH 改造\\\\_boot-canary.log\", \"[\" + new Date().toISOString() + \"] single-instance OK, pid=\" + process.pid + \"\\n\"); } catch (e) {}\n\tapplication.on(\"second-instance\", focusOwner);\n\treturn true;\n}"
+        }
+      ]
+    },
+    {
+      "id": "canary-boot-entered",
+      "target": "lib/main.js",
+      "evidence": "orig main.js @858883",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "})) app.whenReady().then(main).catch(async (error) => {",
+          "replace": "})) (function() { try { appendFileSync(\"D:\\\\DSH 改造\\\\_boot-canary.log\", \"[\" + new Date().toISOString() + \"] boot entered, pid=\" + process.pid + \"\\n\"); } catch (e) {} })(), app.whenReady().then(main).catch(async (error) => {"
+        }
+      ]
+    },
+    {
+      "id": "canary-main-entered",
+      "target": "lib/main.js",
+      "evidence": "orig main.js @806127",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "async function main() {\n\tconst desktopSettings = await readDesktopSettings(app.getPath(\"userData\"));",
+          "replace": "async function main() {\n\ttry { appendFileSync(\"D:\\\\DSH 改造\\\\_boot-canary.log\", \"[\" + new Date().toISOString() + \"] main() entered\\n\"); } catch (e) {}\n\tconst desktopSettings = await readDesktopSettings(app.getPath(\"userData\"));"
+        }
+      ]
+    },
+    {
+      "id": "canary-welcome-window",
+      "target": "lib/main.js",
+      "evidence": "orig main.js @674535",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "async function openWelcomeWindow(locale, operations) {\n\tconst window = new BrowserWindow(welcomeWindowOptions(process.platform, locale));",
+          "replace": "async function openWelcomeWindow(locale, operations) {\n\ttry { appendFileSync(\"D:\\\\DSH 改造\\\\_boot-canary.log\", \"[\" + new Date().toISOString() + \"] welcome window created\\n\"); } catch (e) {}\n\tconst window = new BrowserWindow(welcomeWindowOptions(process.platform, locale));"
+        }
+      ]
+    },
+    {
+      "id": "needs-welcome-gate",
+      "target": "lib/main.js",
+      "evidence": "orig main.js @672755",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "function needsWelcome(_authentication) {\n\treturn false;\n}",
+          "replace": "function needsWelcome(_authentication) {\n\treturn true;\n}"
+        },
+        {
+          "tier": "semantic",
+          "find": "function\\s+needsWelcome\\s*\\(\\s*_?\\w+\\s*\\)\\s*\\{\\s*return\\s+false\\s*;",
+          "replace": "function needsWelcome(_authentication) {\n\treturn true;\n}"
+        }
+      ]
+    }
+  ]
+}

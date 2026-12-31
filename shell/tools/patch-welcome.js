@@ -1,0 +1,159 @@
+// donnie-shell: 开屏欢迎窗品牌块手术
+// 1) lib/welcome/welcome.js: 吉祥物 PNG src → 内联 SVG 甜甜圈 data URI
+// 2) renderer/welcome.css: 隐藏 slogan/tagline 营销文案；甜甜圈浮动动画
+// 重算被改文件的 asar integrity；镜像原 asar 头部布局写回。
+const fs = require('fs');
+const originalFs = require('original-fs');
+const crypto = require('crypto');
+
+const asarPath = process.env.DSH_ASAR_SRC || (process.env.LOCALAPPDATA + '\\Programs\\Donnie\\resources\\app.asar');
+const outputPath = process.env.DSH_ASAR_OUT || 'app.asar.new';
+const log = (m) => console.log(m);
+
+const buf = originalFs.readFileSync(asarPath);
+const jsonSizePadded = buf.readUInt32LE(4);
+const headerStr = buf.slice(16, 16 + jsonSizePadded).toString('utf-8');
+const header = JSON.parse(headerStr.substring(0, headerStr.lastIndexOf('}') + 1));
+log('header ok, padded=' + jsonSizePadded);
+
+// ── 收集文件（保持原顺序） ────────────────────────────────────────────────
+const fileList = [];
+(function walk(obj, prefix) {
+  for (const [name, child] of Object.entries(obj.files || {})) {
+    const p = prefix ? prefix + '/' + name : name;
+    if (child.files) walk(child, p);
+    else fileList.push({ path: p, offset: parseInt(child.offset), size: child.size, node: child });
+  }
+})(header, '');
+fileList.sort((a, b) => a.offset - b.offset);
+log('files: ' + fileList.length);
+
+// 原 dataStart（按原布局：16 + padded - 8）
+const ORIG_DS = 16 + jsonSizePadded - 8;
+log('original dataStart = ' + ORIG_DS);
+
+function readFileData(f) {
+  return buf.slice(ORIG_DS + f.offset, ORIG_DS + f.offset + f.size);
+}
+
+// ── 补丁 1：welcome.js ────────────────────────────────────────────────────
+const DONUT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96">
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#F2E8D9"/>
+<path fill-rule="evenodd" fill="#6E4526" d="M32 10c12.15 0 22 9.85 22 22s-9.85 22-22 22-22-9.85-22-22 9.85-22 22-22zm0 14a8 8 0 100 16 8 8 0 000-16z"/>
+<circle cx="20" cy="24" r="2" fill="#F09595"/><circle cx="44" cy="21" r="2" fill="#97C459"/>
+<circle cx="47" cy="38" r="2" fill="#EF9F27"/><circle cx="18" cy="40" r="2" fill="#85B7EB"/>
+<rect x="38" y="14" width="6" height="2.6" rx="1.3" transform="rotate(30 41 15.3)" fill="#F0997B"/>
+<rect x="13" y="31" width="6" height="2.6" rx="1.3" transform="rotate(-40 16 32.3)" fill="#5DCAA5"/>
+<rect x="41" y="47" width="6" height="2.6" rx="1.3" transform="rotate(20 44 48.3)" fill="#ED93B1"/>
+<circle cx="28" cy="27" r="3.4" fill="#FFFFFF"/><circle cx="28.9" cy="27.6" r="1.7" fill="#3A2A1E"/>
+<circle cx="37" cy="27" r="3.4" fill="#FFFFFF"/><circle cx="36.1" cy="27.6" r="1.7" fill="#3A2A1E"/>
+<path d="M30 33.4q2.4 2.2 4.8 0" stroke="#3A2A1E" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+</svg>`;
+const DATA_URI = 'data:image/svg+xml,' + encodeURIComponent(DONUT_SVG);
+
+const jsFile = fileList.find(f => f.path === 'lib/welcome/welcome.js');
+if (!jsFile) { log('ERROR: lib/welcome/welcome.js not found'); process.exit(1); }
+let js = readFileData(jsFile).toString('utf-8');
+const OLD = 'src:"assets/donnie-welcome.png"';
+if (!js.includes(OLD)) { log('ERROR: src string not found in welcome.js'); process.exit(1); }
+js = js.replace(OLD, 'src:"' + DATA_URI + '"');
+jsFile.data = Buffer.from(js, 'utf-8');
+jsFile.size = jsFile.data.length;
+log('welcome.js patched: ' + jsFile.size + ' bytes');
+
+// ── 补丁 2：welcome.css ───────────────────────────────────────────────────
+const cssFile = fileList.find(f => f.path === 'renderer/welcome.css');
+if (!cssFile) { log('ERROR: renderer/welcome.css not found'); process.exit(1); }
+let css = readFileData(cssFile).toString('utf-8');
+const CSS_ADD = `
+/* donnie-shell: 开屏品牌块 —— 吉祥物插画与营销文案删除，保留动画甜甜圈 + Donnie */
+.brand-slogan, .tagline { display: none !important; }
+.brand-logo { animation: donnieFloat 3s ease-in-out infinite; }
+@keyframes donnieFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .brand-logo { animation: none; } }
+`;
+if (!css.includes('donnieFloat')) {
+  css = css.replace(/\s*$/, '') + '\n' + CSS_ADD;
+}
+cssFile.data = Buffer.from(css, 'utf-8');
+cssFile.size = cssFile.data.length;
+log('welcome.css patched: ' + cssFile.size + ' bytes');
+
+// ── 重算 integrity（仅被改文件；其余保持原 hash） ──────────────────────────
+const BLOCK = 4194304;
+function integrityOf(data) {
+  const hash = crypto.createHash('sha256').update(data).digest('hex');
+  const blocks = [];
+  for (let i = 0; i < data.length; i += BLOCK) {
+    blocks.push(crypto.createHash('sha256').update(data.subarray(i, Math.min(i + BLOCK, data.length))).digest('hex'));
+  }
+  return { algorithm: 'SHA256', hash, blockSize: BLOCK, blocks };
+}
+for (const f of [jsFile, cssFile]) {
+  f.node.integrity = integrityOf(f.data);
+  f.node.size = f.size;
+  delete f.node.offset; // 重算
+}
+log('integrity recomputed for 2 files');
+
+// ── 重写数据区（保持原文件顺序，重算 offset） ─────────────────────────────
+let cur = 0;
+for (const f of fileList) {
+  if (!f.data) f.data = readFileData(f);
+  f.newOffset = cur;
+  cur += f.data.length;
+}
+const totalData = cur;
+
+// ── 序列化头部 ────────────────────────────────────────────────────────────
+function rebuildHeader(obj) {
+  for (const [, child] of Object.entries(obj.files || {})) {
+    if (child.files) rebuildHeader(child);
+    else {
+      const f = fileList.find(x => x.node === child);
+      if (f) { child.offset = String(f.newOffset); child.size = f.size; }
+    }
+  }
+}
+rebuildHeader(header);
+const newJsonBuf = Buffer.from(JSON.stringify(header), 'utf-8');
+const newPadded = (newJsonBuf.length + 3) & ~3;
+const newPaddedBuf = Buffer.alloc(newPadded);
+newJsonBuf.copy(newPaddedBuf);
+log('new JSON: ' + newJsonBuf.length + ' -> padded ' + newPadded);
+
+// 镜像原布局：[0]=4 [4]=padded [8]=padded [12]=jsonLen；数据区 = 16 + align4(jsonLen)
+const headerBin = Buffer.alloc(16);
+headerBin.writeUInt32LE(4, 0);
+headerBin.writeUInt32LE(newPadded, 4);
+headerBin.writeUInt32LE(newPadded, 8);
+headerBin.writeUInt32LE(newJsonBuf.length, 12);
+const newDS = 16 + newPadded;
+
+const outFd = originalFs.openSync(outputPath, 'w');
+originalFs.writeSync(outFd, headerBin);
+originalFs.writeSync(outFd, newPaddedBuf);
+for (const f of fileList) originalFs.writeSync(outFd, f.data);
+originalFs.closeSync(outFd);
+
+// ── 自校验：重读新 asar，验证两文件 hash 与完整性 ─────────────────────────
+const outBuf = originalFs.readFileSync(outputPath);
+const outHeader = JSON.parse(outBuf.slice(16, 16 + newPadded).toString('utf-8').substring(0, outBuf.slice(16, 16 + newPadded).toString('utf-8').lastIndexOf('}') + 1));
+function findIn(obj, path) {
+  const parts = path.split('/');
+  let cur = obj;
+  for (const p of parts) { if (!cur.files?.[p]) return null; cur = cur.files[p]; }
+  return cur;
+}
+let ok = true;
+for (const [p, expect] of [['lib/welcome/welcome.js', js], ['renderer/welcome.css', css]]) {
+  const node = findIn(outHeader, p);
+  const content = outBuf.slice(newDS + parseInt(node.offset), newDS + parseInt(node.offset) + node.size).toString('utf-8');
+  const match = content === expect;
+  const hashOk = crypto.createHash('sha256').update(content).digest('hex') === node.integrity.hash;
+  log(`verify ${p}: content=${match} integrity=${hashOk}`);
+  if (!match || !hashOk) ok = false;
+}
+log('total size: ' + outBuf.length + ' (orig ' + buf.length + ')');
+log(ok ? 'PATCH OK' : 'PATCH FAILED');
+process.exit(ok ? 0 : 1);

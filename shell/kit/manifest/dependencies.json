@@ -1,0 +1,204 @@
+{
+  "$schema": "./schema/dependencies.schema.json",
+  "dependencies": [
+    {
+      "id": "slot:sidebar.footer.action",
+      "kind": "slot-contract",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+        "patterns": [
+          "sidebar\\.footer\\.action",
+          "renderSlot\\(\"sidebar\\.footer\\.action\",\\s*\\{\\s*wide"
+        ]
+      },
+      "onMissing": "warn-skip",
+      "impact": "账户卡/置顶图标列 rail 紧凑态不渲染（插件侧已有 null 防御）",
+      "appliesTo": ["sidebar-css-titlebar-collapsed-padding", "sidebar-css-titlebar-collapsed-display-none", "brand-plugin-replace"]
+    },
+    {
+      "id": "slot:sidebar.brand.mark",
+      "kind": "slot-contract",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+        "patterns": ["sidebar\\.brand\\.mark"]
+      },
+      "onMissing": "warn-skip",
+      "impact": "rail 顶部甜甜圈品牌位缺失（装饰性，插件有降级）",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "slot:shell.overlay",
+      "kind": "slot-contract",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-agent-team/lib/client.js",
+        "patterns": ["shell\\.overlay"]
+      },
+      "onMissing": "warn-skip",
+      "impact": "登录墙品牌位缺失（插件有降级）",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "svc:uiWorkspace.shape",
+      "kind": "service-shape",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-workspace/lib/client.js",
+        "patterns": ["workspaceId", "pinnedSessionIds", "displayTitle", "retainedBy"]
+      },
+      "onMissing": "warn-skip",
+      "impact": "置顶 7 色图标列不渲染（v0.11 实测 4 键名，缺一即形状漂移）",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "svc:layout.toggleSidebar",
+      "kind": "service-shape",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/lib/client.js",
+        "patterns": ["toggleSidebar"]
+      },
+      "onMissing": "runtime-degrade",
+      "impact": "「⋯」钮失效，图标列仍可用",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "api:react-dom.root",
+      "kind": "react-api",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/",
+        "patterns": ["createRoot"],
+        "note": "react-dom 已打包进宿主产物 chunk（无独立条目）；目标为目录前缀扫描，文件名 hash 随构建漂移故扫全目录"
+      },
+      "onMissing": "warn-skip",
+      "impact": "引导气泡挂载走 legacy render 兜底（插件 mountReactRoot 双链）",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "api:react-dom.legacy",
+      "kind": "react-api",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/",
+        "patterns": ["unmountComponentAtNode"]
+      },
+      "onMissing": "warn-skip",
+      "impact": "与 api:react-dom.root 组合：两者皆缺则引导气泡功能整体缺席（插件已封装降级）",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "store:donnie.*",
+      "kind": "self-check",
+      "probe": {
+        "method": "self-check",
+        "checks": ["plugin/client.js 存在", "plugin/client.js 包含 donnie.hint.ctrlb", "assets/donnie-logo.png 存在"]
+      },
+      "onMissing": "abort",
+      "impact": "kit 资产损坏（不该发生）",
+      "appliesTo": ["brand-plugin-replace", "welcome-logo-entry"]
+    },
+    {
+      "id": "entry:@donnie/brand/client.js",
+      "kind": "package-structure",
+      "probe": {
+        "method": "entry-exists",
+        "path": "dsh/node_modules/@donnie/brand/client.js",
+        "packed": true
+      },
+      "onMissing": "abort",
+      "impact": "打包结构变化，整替路线不可用，需人工重新探查",
+      "appliesTo": ["brand-plugin-replace"]
+    },
+    {
+      "id": "entry:welcome.files",
+      "kind": "package-structure",
+      "probe": {
+        "method": "entry-exists",
+        "path": "lib/main.js",
+        "also": ["lib/welcome/welcome.js", "renderer/welcome.css", "renderer/welcome.html"]
+      },
+      "onMissing": "abort",
+      "impact": "欢迎页补丁全部无法应用",
+      "appliesTo": ["welcome-mascot-src", "welcome-tagline", "welcome-autoskip", "welcome-css-apple", "needs-welcome-gate", "welcome-logo-entry", "canary-single-instance", "canary-boot-entered", "canary-main-entered", "canary-welcome-window"]
+    },
+    {
+      "id": "anchor:needsWelcome",
+      "kind": "logic-anchor",
+      "probe": {
+        "method": "content-regex",
+        "target": "lib/main.js",
+        "patterns": [
+          "function needsWelcome\\(_authentication\\) \\{\\n\\treturn (false|true);\\n\\}",
+          "function\\s+needsWelcome\\s*\\(\\s*\\w+\\s*\\)\\s*\\{\\s*return\\s+(false|true)"
+        ]
+      },
+      "onMissing": "abort",
+      "impact": "上游可能已改 boot 门控，人工确认后更新锚点",
+      "appliesTo": ["needs-welcome-gate"]
+    },
+    {
+      "id": "plat:windows-titlebar-collapsed",
+      "kind": "platform-behavior",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/lib/client.js",
+        "patterns": [
+          "const collapsedWidth = drawer \\|\\| darwin \\|\\| windowsTitlebar \\? 0 : 56;",
+          "const\\s+collapsedWidth\\s*=\\s*drawer\\s*\\|\\|\\s*darwin\\s*\\|\\|\\s*windowsTitlebar\\s*\\?\\s*0\\s*:\\s*56\\s*;",
+          "const\\s+collapsedWidth\\s*=\\s*drawer\\s*\\|\\|\\s*darwin\\s*\\?\\s*0\\s*:\\s*56\\s*;"
+        ],
+        "anyMatch": true
+      },
+      "onMissing": "warn-skip",
+      "impact": "rail-layout 锚点本身（D 矩阵与补丁锚点合一）；三种形态（未修/未修宽松/已修）任一存在即可",
+      "appliesTo": ["rail-layout-collapsed-width"]
+    },
+    {
+      "id": "plat:SIDEBAR_AUTO_COLLAPSE",
+      "kind": "platform-behavior",
+      "probe": {
+        "method": "content-regex",
+        "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/lib/client.js",
+        "patterns": ["SIDEBAR_AUTO_COLLAPSE"]
+      },
+      "onMissing": "runtime-degrade",
+      "impact": "仅影响 1024 阈值自动收起行为，不影响补丁正确性",
+      "appliesTo": []
+    },
+    {
+      "id": "dsh:version-range",
+      "kind": "version",
+      "probe": {
+        "method": "version-range"
+      },
+      "onMissing": "fail",
+      "impact": "版本区间外 → FAIL（--force 可降为 WARN，报告必须打印版本与区间）",
+      "appliesTo": []
+    },
+    {
+      "id": "asar:header-formula",
+      "kind": "toolchain",
+      "probe": {
+        "method": "header-self-check",
+        "minEntries": 20000
+      },
+      "onMissing": "abort",
+      "impact": "非标准 asar，一切补丁停手",
+      "appliesTo": []
+    },
+    {
+      "id": "integrity:fuse",
+      "kind": "toolchain",
+      "probe": {
+        "method": "declared",
+        "note": "exe 内嵌 integrity 与 asar 不匹配但 fuse 未生效（历史结论）；预检跳过，apply 后由 verify 覆盖"
+      },
+      "onMissing": "none",
+      "impact": "记录性条目",
+      "appliesTo": []
+    }
+  ]
+}

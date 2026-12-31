@@ -1,0 +1,12 @@
+// frozen excerpt: conversation bundle CSS @787334 + JSX @801971（中间字节以占位注释代替）
+.q8XkQ1_variantBadge{font-family:var(--ds-font-family-code);white-space:nowrap;background:0 0;align-self:flex-end;align-items:baseline;gap:3px;padding:0;font-size:11px;line-height:14px;display:inline-flex;transform:translateY(4px)}.q8XkQ1_variantPrep{color:var(--dsw-alias-label-tertiary);font-weight:400}.q8XkQ1_variantName{color:var(--dsw-alias-state-error-primary);letter-spacing:.04em;font-weight:600}
+/* ... intervening bundle bytes omitted ... */
+className: HeroShell_module_css_default.variantBadge,
+								"aria-hidden": "true",
+								children: [(0, react_jsx_runtime.jsx)("span", {
+									className: HeroShell_module_css_default.variantPrep,
+									children: "for"
+								}), (0, react_jsx_runtime.jsx)("span", {
+									className: HeroShell_module_css_default.variantName,
+									children: "base"
+								})]

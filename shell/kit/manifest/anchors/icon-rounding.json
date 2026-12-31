@@ -1,0 +1,12 @@
+{
+  "id": "icon-rounding",
+  "target": "(reserved)",
+  "anchors": [
+    {
+      "id": "icon-rounding-reserved",
+      "target": "(reserved)",
+      "note": "OS 级图标圆角化已完成于任务 #3（exe PE 资源 + resources/tray.ico + icon.png），不在 asar 补丁管线内；本组保留为占位，待若新增 asar 内图标条目修订时启用",
+      "tiers": []
+    }
+  ]
+}

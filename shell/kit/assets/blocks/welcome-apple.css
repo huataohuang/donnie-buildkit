@@ -1,0 +1,92 @@
+
+/* ===== donnie-shell v2: Apple 官网风格欢迎页 —— 极简、留白、克制的入场动画 ===== */
+#root {
+  background: #fbfbfd !important;
+  color: #1d1d1f !important;
+}
+@media (prefers-color-scheme: dark) {
+  #root {
+    background: #0b0b0d !important;
+    color: #f5f5f7 !important;
+  }
+}
+
+/* 构图：放弃三行 grid，改为垂直居中的纵向流（大量留白）；.titlebar 在 #root
+   内、.welcome 外，拖拽区不受影响；#entry-actions 继续隐藏 */
+.welcome {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0;
+  padding: 24px 48px 48px !important;
+}
+
+/* 品牌块：甜甜圈 logo 居中 200px（PNG 自带透明，去掉圆角与阴影），
+   下方 Donnie 字标 */
+.brand {
+  flex-direction: column !important;
+  gap: 26px;
+}
+.brand-logo {
+  width: 200px !important;
+  height: 200px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  /* 入场：opacity 0→1 + translateY 16px→0 + scale 0.96→1，0.9s；
+     1.2s 后叠加轻微浮动；动画总时长约 1.2s，3.2s 自动进工作区前完成 */
+  animation: dshLogoIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both,
+             donnieFloat 4.2s ease-in-out 1.2s infinite;
+}
+.brand-text {
+  gap: 0;
+}
+.brand-name {
+  color: #1d1d1f;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  animation: dshRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+}
+.brand-slogan {
+  display: none !important;
+}
+@media (prefers-color-scheme: dark) {
+  .brand-name { color: #f5f5f7; }
+  .tagline-slogan { color: #a1a1a6; }
+}
+
+/* 口号「甜一点，强很多。」 */
+.tagline {
+  display: flex !important;
+  margin-top: 14px;
+}
+.tagline-slogan {
+  font-family: var(--dsw-font-family-brand);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #6e6e73;
+  animation: dshRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
+
+/* 极简：无按钮、无横幅、无多余装饰 */
+#entry-actions { display: none !important; }
+
+@keyframes dshLogoIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dshRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes donnieFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo, .brand-name, .tagline-slogan { animation: none !important; }
+}
+/* ===== end donnie-shell v2 ===== */

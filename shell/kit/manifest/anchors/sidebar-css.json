@@ -1,0 +1,59 @@
+{
+  "id": "sidebar-css",
+  "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+  "hashProbe": {
+    "pattern": "\\.(\\w{4,8})_(root|collapsed)\\b",
+    "group": 1,
+    "note": "稳定兄弟类捕获当前构建 class-hash 前缀 H（_root 或 _collapsed 均为稳定命名段）"
+  },
+  "anchors": [
+    {
+      "id": "sidebar-titlebar-collapsed-display-none",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+      "evidence": "orig sidebar @10085",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "[data-windows-titlebar] .z2y6OW_collapsed .z2y6OW_panelList,[data-windows-titlebar] .z2y6OW_collapsed .z2y6OW_regionArea,[data-windows-titlebar] .z2y6OW_collapsed .z2y6OW_footArea{display:none}",
+          "replace": ""
+        },
+        {
+          "tier": "semantic",
+          "find": "\\[data-windows-titlebar\\]\\s*\\.{H}_collapsed\\s+\\.{H}_panelList\\s*,\\s*\\[data-windows-titlebar\\]\\s*\\.{H}_collapsed\\s+\\.{H}_regionArea\\s*,\\s*\\[data-windows-titlebar\\]\\s*\\.{H}_collapsed\\s+\\.{H}_footArea\\{display:none\\}",
+          "replace": "",
+          "note": "{H} 运行时由 hashProbe 捕获注入"
+        },
+        {
+          "tier": "structural",
+          "find": "\\[data-windows-titlebar\\]\\s*\\.(\\w+)_collapsed\\s+\\.\\1_(panelList|regionArea|footArea)[\\s\\S]{0,200}?display:\\s*none\\}",
+          "replace": "",
+          "loop": true,
+          "maxHits": 3,
+          "note": "C 级：上游若拆成多条独立规则则循环替换至不再命中，>3 视为漂移（§3 带三选一交替）"
+        }
+      ]
+    },
+    {
+      "id": "sidebar-titlebar-collapsed-padding",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+      "evidence": "orig sidebar @9927",
+      "tiers": [
+        {
+          "tier": "exact",
+          "find": "[data-windows-titlebar] .z2y6OW_root.z2y6OW_collapsed{padding:0}",
+          "replace": "[data-windows-titlebar] .z2y6OW_root.z2y6OW_collapsed{padding:10px 8px 6px}"
+        },
+        {
+          "tier": "semantic",
+          "find": "\\[data-windows-titlebar\\]\\s*\\.{H}_root\\.{H}_collapsed\\{padding:0\\}",
+          "replace": "[data-windows-titlebar] .{H}_root.{H}_collapsed{padding:10px 8px 6px}"
+        },
+        {
+          "tier": "structural",
+          "find": "\\[data-windows-titlebar\\]\\s*\\.(\\w+)_root\\.\\1_collapsed\\{padding:0\\}",
+          "replace": "[data-windows-titlebar] .$1_root.$1_collapsed{padding:10px 8px 6px}"
+        }
+      ]
+    }
+  ]
+}

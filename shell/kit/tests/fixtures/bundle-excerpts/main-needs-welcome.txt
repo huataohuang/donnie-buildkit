@@ -1,0 +1,15 @@
+// frozen excerpt from lib/main.js (offset 218212022, needle @672755, source: app.asar.bak-<ts>)
+tored API-key facts.
+* @returns true only when neither authentication route is configured.
+*
+* Donnie: 官方原生登录窗口已退役，登录统一由工作区内的 Donnie 登录墙（imatrix）接管。
+* 因此该门控恒返回 false，首启/登出/会话过期均直接进入工作区，不再弹出原生欢迎窗口。
+*/
+function needsWelcome(_authentication) {
+	return false;
+}
+//#endregion
+//#region lib/types/welcome-window.js
+/** Native welcome window and its presentation-only renderer. */
+/**
+* Resolve the fixed-size welcome window's native material and 

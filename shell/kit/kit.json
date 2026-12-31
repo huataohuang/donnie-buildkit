@@ -1,0 +1,31 @@
+{
+  "kitVersion": "1.0.0",
+  "verifiedDsh": [
+    { "version": "0.2.2-alpha.3", "build": "2026-11-08", "tag": "8bd073392e", "result": "已实测 11 轮部署（2026-12-30，v0.13 链）" }
+  ],
+  "supportedTargets": ["installed-asar"],
+  "patches": [
+    "welcome-mascot-src",
+    "welcome-tagline",
+    "welcome-autoskip",
+    "welcome-css-apple",
+    "canary-single-instance",
+    "canary-boot-entered",
+    "canary-main-entered",
+    "canary-welcome-window",
+    "needs-welcome-gate",
+    "welcome-logo-entry",
+    "rail-layout-collapsed-width",
+    "sidebar-css-titlebar-collapsed-padding",
+    "sidebar-css-titlebar-collapsed-display-none",
+    "brand-plugin-replace",
+    "icon-rounding",
+    "hero-badge-base-version"
+  ],
+  "engineCompat": { "node": ">=24", "asarFormula": "pickle-4field-v1" },
+  "deploy": {
+    "realAsar": "%LOCALAPPDATA%\\Programs\\Donnie\\resources\\app.asar",
+    "backupNaming": "app.asar.bak-<ts>",
+    "guard": "Donnie 运行中绝不杀进程；部署前必须检测 Donnie 已退出"
+  }
+}

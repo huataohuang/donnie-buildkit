@@ -1,0 +1,244 @@
+{
+  "$schema": "./schema/patches.schema.json",
+  "patches": [
+    {
+      "id": "welcome-mascot-src",
+      "target": "lib/welcome/welcome.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#welcome-mascot-src",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "welcome.js 吉祥物 src 锚点三级均未命中（上游可能已换品牌位实现）",
+        "manual": "node mod-kit/tools/dump-entry.mjs <asar> lib/welcome/welcome.js 后 grep -n 'src:\"'：确认吉祥物加载方式；若上游已内嵌品牌图则视为已修复"
+      },
+      "idempotentWith": ["src:\"donnie-logo.png\""],
+      "verify": [{ "type": "contains", "value": "src:\"donnie-logo.png\"" }]
+    },
+    {
+      "id": "welcome-tagline",
+      "target": "lib/welcome/welcome.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#welcome-tagline",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "tagline JSX 锚点未命中（上游欢迎页文案结构可能变化）",
+        "manual": "dump lib/welcome/welcome.js 后 grep -n 'tagline'：确认文案节点结构；若已是口号形态则视为已修复"
+      },
+      "idempotentWith": ["tagline-slogan"],
+      "verify": [{ "type": "contains", "value": "tagline-slogan" }]
+    },
+    {
+      "id": "welcome-autoskip",
+      "target": "lib/welcome/welcome.js",
+      "kind": "append-block",
+      "source": "assets/blocks/welcome-autoskip.js",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "追加守卫标记已存在但语义不明（罕见），跳过并报告",
+        "manual": "dump lib/welcome/welcome.js 后 grep -n 'dshWelcome.skip' 人工确认自动跳转逻辑"
+      },
+      "idempotentWith": ["window.dshWelcome&&window.dshWelcome.skip()"],
+      "verify": [{ "type": "contains", "value": "window.dshWelcome&&window.dshWelcome.skip()" }]
+    },
+    {
+      "id": "welcome-css-apple",
+      "target": "renderer/welcome.css",
+      "kind": "append-block",
+      "source": "assets/blocks/welcome-apple.css",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "welcome.css 已含 donnie-shell 块但无法确认完整性，跳过并报告",
+        "manual": "dump renderer/welcome.css 后检查 '===== donnie-shell v2' 块是否完整（至 '===== end donnie-shell v2 ====='）"
+      },
+      "idempotentWith": ["===== donnie-shell v2", "===== end donnie-shell v2 ====="],
+      "verify": [
+        { "type": "contains", "value": "===== donnie-shell v2" },
+        { "type": "contains", "value": "#entry-actions { display: none !important; }" }
+      ]
+    },
+    {
+      "id": "canary-single-instance",
+      "target": "lib/main.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#canary-single-instance",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "单实例锁 canary 锚点未命中（claimDesktopSingleInstance 结构变化；canary 非致命）",
+        "manual": "dump lib/main.js 后 grep -n 'claimDesktopSingleInstance' 人工核对函数体"
+      },
+      "idempotentWith": ["single-instance OK, pid="],
+      "verify": [{ "type": "contains", "value": "single-instance OK, pid=" }]
+    },
+    {
+      "id": "canary-boot-entered",
+      "target": "lib/main.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#canary-boot-entered",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "boot 进入 canary 锚点未命中（whenReady 调用结构变化；canary 非致命）",
+        "manual": "dump lib/main.js 后 grep -n 'whenReady' 人工核对"
+      },
+      "idempotentWith": ["boot entered, pid="],
+      "verify": [{ "type": "contains", "value": "boot entered, pid=" }]
+    },
+    {
+      "id": "canary-main-entered",
+      "target": "lib/main.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#canary-main-entered",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "main() 进入 canary 锚点未命中（main 函数头结构变化；canary 非致命）",
+        "manual": "dump lib/main.js 后 grep -n 'async function main' 人工核对"
+      },
+      "idempotentWith": ["main() entered"],
+      "verify": [{ "type": "contains", "value": "main() entered" }]
+    },
+    {
+      "id": "canary-welcome-window",
+      "target": "lib/main.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#canary-welcome-window",
+      "requires": ["entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "欢迎窗口 canary 锚点未命中（历史轮即非致命 WARN，openWelcomeWindow 结构变化）",
+        "manual": "dump lib/main.js 后 grep -n 'openWelcomeWindow' 人工核对"
+      },
+      "idempotentWith": ["welcome window created"],
+      "verify": [{ "type": "contains", "value": "welcome window created" }]
+    },
+    {
+      "id": "needs-welcome-gate",
+      "target": "lib/main.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/bootflow.json#needs-welcome-gate",
+      "requires": ["anchor:needsWelcome", "entry:welcome.files", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "fail", "action": "abort",
+        "reason": "needsWelcome 门控锚点三级均未命中——boot 门控结构大改，盲替换危险",
+        "manual": "dump lib/main.js 后 grep -n 'needsWelcome'：若上游已让欢迎窗可进入则视为已修复并更新锚点；否则人工分析 boot 流程"
+      },
+      "idempotentWith": ["function needsWelcome(_authentication) {\n\treturn true;\n}"],
+      "verify": [
+        { "type": "contains", "value": "function needsWelcome(_authentication) {\n\treturn true;\n}" },
+        { "type": "not-contains", "value": "function needsWelcome(_authentication) {\n\treturn false;\n}" }
+      ]
+    },
+    {
+      "id": "welcome-logo-entry",
+      "target": "renderer/donnie-logo.png",
+      "kind": "add-entry",
+      "source": "assets/donnie-logo.png",
+      "requires": ["entry:welcome.files", "store:donnie.*", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "fail", "action": "abort",
+        "reason": "目标条目已存在但内容与 kit 资产不一致（疑似版本冲突）",
+        "manual": "比对既有 renderer/donnie-logo.png 与 assets/donnie-logo.png 的 SHA256，确认来源后更新资产或移除旧条目"
+      },
+      "idempotentWith": [],
+      "verify": [{ "type": "entry-sha256", "of": "assets/donnie-logo.png" }]
+    },
+    {
+      "id": "rail-layout-collapsed-width",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/lib/client.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/rail-layout.json#rail-collapsed-width",
+      "requires": ["plat:windows-titlebar-collapsed", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "上游可能已修复 titlebar collapsedWidth；需人工确认",
+        "manual": "dump 目标文件后 grep -n 'collapsedWidth'：若语义已是 'drawer || darwin ? 0 : 56' 则上游已修；若结构大改，更新 anchors/rail-layout.json 后重跑"
+      },
+      "idempotentWith": ["const collapsedWidth = drawer || darwin ? 0 : 56;"],
+      "verify": [
+        { "type": "contains", "value": "const collapsedWidth = drawer || darwin ? 0 : 56;" },
+        { "type": "not-contains", "value": "windowsTitlebar ? 0 : 56" }
+      ]
+    },
+    {
+      "id": "sidebar-css-titlebar-collapsed-padding",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/sidebar-css.json#sidebar-titlebar-collapsed-padding",
+      "requires": ["slot:sidebar.footer.action", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "titlebar collapsed padding 锚点未命中（上游 CSS 结构可能变化或已修复）",
+        "manual": "dump 目标文件后 grep -n 'data-windows-titlebar.*collapsed.*padding' 人工核对；grep 指引见 design/04 §3"
+      },
+      "idempotentWith": ["{padding:10px 8px 6px}"],
+      "verify": [{ "type": "contains", "value": "{padding:10px 8px 6px}" }]
+    },
+    {
+      "id": "sidebar-css-titlebar-collapsed-display-none",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/client.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/sidebar-css.json#sidebar-titlebar-collapsed-display-none",
+      "requires": ["slot:sidebar.footer.action", "dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "titlebar collapsed display:none 规则未命中（上游可能已删除该隐藏规则）",
+        "manual": "dump 目标文件后 grep -n 'data-windows-titlebar.*collapsed'：若已无 display:none 隐藏规则则上游已修"
+      },
+      "idempotentWith": [],
+      "verify": [{ "type": "not-regex", "value": "\\[data-windows-titlebar\\]\\s*\\.(\\w+)_collapsed\\s+\\.\\1_(panelList|regionArea|footArea)[\\s\\S]{0,200}?display:\\s*none\\}" }]
+    },
+    {
+      "id": "brand-plugin-replace",
+      "target": "dsh/node_modules/@donnie/brand/client.js",
+      "kind": "replace-file",
+      "source": "plugin/client.js",
+      "requires": ["entry:@donnie/brand/client.js", "slot:sidebar.footer.action", "slot:sidebar.brand.mark", "slot:shell.overlay", "svc:uiWorkspace.shape", "svc:layout.toggleSidebar", "api:react-dom.root", "api:react-dom.legacy", "store:donnie.*", "dsh:version-range", "asar:header-formula"],
+      "guards": [{ "type": "version-marker", "pattern": "client plugin \\(v(\\d+)\\.(\\d+)\\)", "minVersion": "0.17" }],
+      "onMiss": {
+        "level": "fail", "action": "abort",
+        "reason": "整替目标与 kit 资产不一致（部署态版本冲突，包结构变化或已被他版覆盖）",
+        "manual": "比对既有 @donnie/brand/client.js 与 plugin/client.js 版本标记；确认后更新 plugin/client.js 或回滚 asar"
+      },
+      "idempotentWith": [],
+      "verify": [{ "type": "sha256", "of": "plugin/client.js" }]
+    },
+    {
+      "id": "icon-rounding",
+      "target": "(reserved)",
+      "kind": "reserved",
+      "enabled": false,
+      "note": "OS 级图标圆角化已于任务 #3 完成并验收（exe PE 资源 + resources/tray.ico + donnie-tray.ico + icon.png；.lnk IconLocation 独立指向 donnie-tray.ico 自动生效）。不在 asar 补丁管线内，本条目保留占位；若未来新增 asar 内图标条目修订，填 target/anchors/verify 并置 enabled=true，升 kit 次版本号",
+      "requires": [],
+      "onMiss": { "level": "warn", "action": "skip", "reason": "reserved", "manual": "" },
+      "idempotentWith": [],
+      "verify": []
+    },
+    {
+      "id": "hero-badge-base-version",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js",
+      "kind": "replace",
+      "anchorGroup": "anchors/hero-badge.json#hero-badge-base-version",
+      "requires": ["dsh:version-range", "asar:header-formula"],
+      "onMiss": {
+        "level": "warn", "action": "skip",
+        "reason": "hero 位 for base 字标锚点未命中（上游可能已改字标实现或文案结构）",
+        "manual": "dump 目标 bundle 后 grep -n 'variantBadge\\|Base Version' 人工核对；若已为 Base Version 手写体字标则视为已修复"
+      },
+      "idempotentWith": ["children: \"Base Version\"", "Segoe Script"],
+      "verify": [
+        { "type": "contains", "value": "Base Version" },
+        { "type": "contains", "value": "Segoe Script" },
+        { "type": "contains", "value": "var(--dsw-alias-state-error-primary)" },
+        { "type": "contains", "value": "border-bottom:.5px" },
+        { "type": "contains", "value": "font-family:\\\"Segoe Script\\\"" },
+        { "type": "contains", "value": "transform:translateY(.8px)" },
+        { "type": "not-contains", "value": "HeroShell_module_css_default.variantPrep" }
+      ]
+    }
+  ]
+}

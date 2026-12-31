@@ -1,0 +1,32 @@
+{
+  "id": "hero-badge",
+  "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js",
+  "hashProbe": {
+    "pattern": "\\.(\\w{4,8})_variantBadge\\{",
+    "group": 1,
+    "note": "捕获 HeroShell.module.css 当前构建的 class-hash 前缀 H（_variantBadge 为稳定命名段，随 DSH 版本漂移）"
+  },
+  "anchors": [
+    {
+      "id": "hero-badge-base-version",
+      "target": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js",
+      "evidence": "hero-v17 conversation bundle @787334 CSS / @801971 JSX；源参考 EmptyHero.tsx:153-162 与 HeroShell.module.css:82-105",
+      "tiers": [
+        {
+          "tier": "semantic",
+          "find": "\\.{H}_variantBadge\\{[^}]*\\}\\.{H}_variantPrep\\{[^}]*\\}\\.{H}_variantName\\{[^}]*\\}([\\s\\S]*?)className: HeroShell_module_css_default\\.variantBadge,\\s*\"aria-hidden\":\\s*\"true\",\\s*children:\\s*\\[\\s*\\(0,\\s*react_jsx_runtime\\.jsx\\)\\(\"span\",\\s*\\{\\s*className:\\s*HeroShell_module_css_default\\.variantPrep,\\s*children:\\s*\"for\"\\s*\\}\\)\\s*,\\s*\\(0,\\s*react_jsx_runtime\\.jsx\\)\\(\"span\",\\s*\\{\\s*className:\\s*HeroShell_module_css_default\\.variantName,\\s*children:\\s*\"base\"\\s*\\}\\)\\s*\\]",
+          "replace": ".{H}_variantBadge{font-family:\\\"Segoe Script\\\";font-weight:700;font-style:normal;font-size:12.5px;line-height:16px;letter-spacing:0;color:var(--dsw-alias-state-error-primary);border-bottom:.5px solid var(--dsw-alias-state-error-primary);padding:0;padding-bottom:3px;padding-right:2.2px;margin-right:-2.2px;white-space:nowrap;background:0 0;align-self:flex-end;align-items:baseline;display:inline-flex;transform:translateY(.8px)}$1className: HeroShell_module_css_default.variantBadge,\n\t\t\t\t\t\t\t\t\"aria-hidden\": \"true\",\n\t\t\t\t\t\t\t\tchildren: \"Base Version\"",
+          "useBackrefs": true,
+          "note": "B 级：hashProbe 捕获 H 后注入，单次匹配同时替换 CSS 三规则与 for/base 双 span JSX；$1 保留中间字节零改动"
+        },
+        {
+          "tier": "structural",
+          "find": "\\.(\\w+)_variantBadge\\{[^}]*\\}\\.\\1_variantPrep\\{[^}]*\\}\\.\\1_variantName\\{[^}]*\\}([\\s\\S]*?)className: HeroShell_module_css_default\\.variantBadge,\\s*\"aria-hidden\":\\s*\"true\",\\s*children:\\s*\\[\\s*\\(0,\\s*react_jsx_runtime\\.jsx\\)\\(\"span\",\\s*\\{\\s*className:\\s*HeroShell_module_css_default\\.variantPrep,\\s*children:\\s*\"for\"\\s*\\}\\)\\s*,\\s*\\(0,\\s*react_jsx_runtime\\.jsx\\)\\(\"span\",\\s*\\{\\s*className:\\s*HeroShell_module_css_default\\.variantName,\\s*children:\\s*\"base\"\\s*\\}\\)\\s*\\]",
+          "replace": ".$1_variantBadge{font-family:\\\"Segoe Script\\\";font-weight:700;font-style:normal;font-size:12.5px;line-height:16px;letter-spacing:0;color:var(--dsw-alias-state-error-primary);border-bottom:.5px solid var(--dsw-alias-state-error-primary);padding:0;padding-bottom:3px;padding-right:2.2px;margin-right:-2.2px;white-space:nowrap;background:0 0;align-self:flex-end;align-items:baseline;display:inline-flex;transform:translateY(.8px)}$2className: HeroShell_module_css_default.variantBadge,\n\t\t\t\t\t\t\t\t\"aria-hidden\": \"true\",\n\t\t\t\t\t\t\t\tchildren: \"Base Version\"",
+          "useBackrefs": true,
+          "note": "C 级：不依赖 hashProbe，用 CSS 规则内反向引用 \\1 捕获 hash 并重建 .H_variantBadge；$2 保留中间字节"
+        }
+      ]
+    }
+  ]
+}

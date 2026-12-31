@@ -1,0 +1,70 @@
+# Donnie 发布套件 MANIFEST（生成于 2026-11-04 23:35）
+
+## 仓库基线
+
+- 仓库：DeepSeek Harness（DSH）https://github.com/deepseek-ai/deepseek-harness
+- 基线 commit：8bd073392e（master，"Merge pull request #7798 from deepseek-harness/worktree-sync-dsh-0.2.2-to-master-1103b"）
+- 所有改动均基于该 commit 的工作区修改，未提交。
+- 工具链（锁定）：pnpm@11.28.5（packageManager 字段锁定）+ Node >= 24.9.0（本机用 v24.22.2）
+- 门禁基线：`pnpm run build` 10 项门禁全过（2026-11-04，含本轮全部改动）
+
+## dsh-overrides/（26 个文件，按仓库原路径摆放）
+
+覆盖式应用：解压/拷贝到仓库根目录直接覆盖同名文件。其中六个是新增/接线文件：
+
+新增（仓库中不存在，直接放入）：
+  packages/client/ui-chat/src/client/chat/RunningDonut.tsx        动态甜甜圈组件（替换鲸尾）
+  packages/client/ui-chat/tests/running-donut.client.spec.tsx    配套测试
+
+接线改动（仓库已有文件，整文件覆盖；详见 README 第三节）：
+  pnpm-workspace.yaml                                           workspace 加 - donnie/*
+  packages/util/official-bundles/src/bundles.ts                  PROFILE_TEMPLATES.web 预装 @donnie/brand
+  apps/cli/package.json                                         安装树依赖 @donnie/brand: workspace:*
+  apps/desktop/scripts/package-target.ts                        unsigned 打包显式 pack donnie/brand
+
+另注：插件本体在目标机器要复制成仓库根下的 `donnie/brand/`（源：本套件 donnie-plugin/），
+此目录不属于 dsh-overrides/，需按 README 第三节手工放置。
+
+覆盖（仓库已有文件，整文件替换）：
+  apps/desktop/resources/icon-macos.png                          桌面 Dock 图标（Donnie 甜甜圈）
+  apps/desktop/resources/icon-windows.png                        Windows 图标
+  apps/desktop/resources/icon.png                                通用图标
+  apps/desktop/scripts/electron-builder-config.mjs               productName=Donnie / 产物名 donnie-* / 协议名
+  apps/web/public/apple-touch-icon.png                           Web 图标五件套（已换甜甜圈）
+  apps/web/public/favicon-dark.svg
+  apps/web/public/favicon.svg
+  apps/web/public/icon-192.png
+  apps/web/public/icon-512.png
+  apps/web/public/icon-maskable-512.png
+  packages/bundle/web-app/cordis.patch.yml                       imatrix 提供商 + 默认模型（apiKeyEnv: DONNIE_API_KEY）
+  packages/client/ui-chat/src/client/chat/ChatView.module.css    甜甜圈 CSS 旋转动画
+  packages/client/ui-chat/src/client/chat/RunningStatus.tsx      引用 RunningDonut
+  packages/client/ui-conversation/src/client/locales.ts          品牌文案（早期会话改动）
+  packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx      首页移除「预览版」徽标 + 「for base」透明版本角标
+  packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css 版本角标样式（透明、无底色）
+  packages/client/ui-settings-account/src/client/AccountMenu.tsx 登录态头像/昵称 + 退出联动
+  packages/client/ui-settings-account/src/client/locales.ts      账户文案
+  packages/client/ui-settings-account/src/client/onboarding-state.ts
+  packages/client/ui-settings-models/src/client/ProviderEditor.tsx imatrix 字段锁定 + 「测试连通」按钮
+
+## 需要在目标机器删除的文件（套件不携带，应用时手动删）
+
+  packages/client/ui-chat/src/client/assets/running-whale@2x.png   旧鲸尾 APNG（已无引用）
+  packages/client/ui-chat/src/client/chat/RunningWhaleTail.tsx     旧鲸尾组件（已由 RunningDonut 取代）
+  packages/client/ui-chat/tests/running-whale-tail.client.spec.tsx 旧测试（已由 running-donut.client.spec.tsx 取代）
+
+## donnie-plugin/（8 个文件，产品定制插件）
+
+  client.js                    浏览器半：登录/注册弹窗、账户卡、主题适配（imatrix 唯一数据源）
+  index.js                     宿主半：127.0.0.1 本地代理（转发 /api/* /v1/* 到 ai.imatrix.cc）+ /setkey 写凭据
+  cordis.patch.yml             插件接线补丁
+  icon.svg / locale/*.json     品牌资产与文案
+  package.json                 插件包定义
+  robustness-unit-test.mjs     健壮性单测（46 用例，node robustness-unit-test.mjs 直接跑）
+
+## 开发态挂载（仅开发机需要，打包机不需要）
+
+  ~/.dsh/profiles/web/node_modules/@donnie/brand -> <本套件>/donnie-plugin（软链）
+  安装命令：dsh plugin --profile web add <donnie-plugin 路径>
+  packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx  对话主页移除「预览版」徽标（2026-11-04 深夜追加）
+  （cordis.patch.yml 已含 defaultInput=[text,image]：图片交由平台/模型裁决，2026-11-05 上午追加）

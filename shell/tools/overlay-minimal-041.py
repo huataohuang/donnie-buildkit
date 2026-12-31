@@ -199,6 +199,19 @@ def main() -> None:
         "cua-macos Package.swift: Swift 5 language mode",
     )
 
+    # 6d. macOS Intel runner 上 LibreOffice 首次冷启动转换可能超过 120s 冒烟上限；
+    #     仅放宽该单条冒烟请求等待到 300s，不改产品转换逻辑。
+    patch_once(
+        dsh / "apps/desktop/scripts/smoke-runtime.ts",
+        "      const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {\n"
+        "        headers: { cookie }, signal: AbortSignal.timeout(120_000),\n"
+        "      })",
+        "      const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {\n"
+        "        headers: { cookie }, signal: AbortSignal.timeout(300_000),\n"
+        "      })",
+        "smoke-runtime.ts: Office conversion timeout 120s -> 300s",
+    )
+
     # 7. 品牌资产
     copy_assets(shell, dsh)
 

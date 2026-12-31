@@ -68,6 +68,24 @@ def copy_assets(shell: Path, dsh: Path) -> int:
     return copied
 
 
+def write_env_templates(dsh: Path) -> None:
+    """0.4.1 打包前强制读取 .env.windows/.env.macos；仅写非密占位值，绝不含真实凭据。"""
+    base = (
+        "DSH_DESKTOP_APP_ID=com.donnie.harness\n"
+        "DSH_DESKTOP_AUTO_UPDATE_ENV=test\n"
+        "DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN=https://example.com\n"
+        "DSH_DESKTOP_MANDATORY_UPDATE_CONFIG='{\"allowedAuthOrigins\":[\"https://example.com\"]}'\n"
+    )
+    for name, extra in (
+        (".env.windows", "DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3\n"),
+        (".env.macos", "DSH_DESKTOP_MACOS_ZIP_COMPRESSION_LEVEL=3\n"),
+    ):
+        path = dsh / "apps" / "desktop" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(base + extra, encoding="utf8", newline="\n")
+        print(f"  wrote non-secret {name}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dsh", required=True, type=Path, help="DSH 0.4.x 源码根目录")
@@ -136,6 +154,9 @@ def main() -> None:
 
     # 7. 品牌资产
     copy_assets(shell, dsh)
+
+    # 8. 非密打包环境模板（0.4.1 强制要求，placeholder 不含任何真实凭据）
+    write_env_templates(dsh)
     print("[overlay-minimal-041] OK")
 
 

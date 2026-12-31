@@ -129,8 +129,8 @@ def main() -> None:
     patch_once(eb, "executableName: 'deepseek-harness',", "executableName: 'donnie',", "electron-builder: executableName")
     patch_once(
         eb,
-        "artifactName: `deepseek-harness-${version}-${os}-${arch}${output.suffix}.${ext}`,",
-        "artifactName: `donnie-${version}-${os}-${arch}${output.suffix}.${ext}`,",
+        r"artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,",
+        r"artifactName: `donnie-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,",
         "electron-builder: artifactName",
     )
 

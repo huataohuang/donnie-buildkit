@@ -189,6 +189,16 @@ def main() -> None:
         "package-target.ts: mac app bundle name",
     )
 
+    # 6c. Xcode 16.4 / Swift 6.1 严格并发兼容：0.4.1 上游 cua-macos 原生组件在 swiftLanguageModes .v6
+    #     下报 non-sendable result type 'Operation'/'Outcome'/'T'。仅将语言模式降为 .v5（保持 Swift 5 兼容语义），
+    #     不改任何 Swift 业务源码，也不影响 Win 构建。
+    patch_once(
+        dsh / "packages/computer-use/cua-macos/native/Package.swift",
+        "swiftLanguageModes: [.v6]",
+        "swiftLanguageModes: [.v5]",
+        "cua-macos Package.swift: Swift 5 language mode",
+    )
+
     # 7. 品牌资产
     copy_assets(shell, dsh)
 

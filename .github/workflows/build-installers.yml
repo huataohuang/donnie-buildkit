@@ -33,6 +33,9 @@ env:
   NODE_USE_ENV_PROXY: '1'
   ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/'
   ELECTRON_BUILDER_BINARIES_MIRROR: 'https://registry.npmmirror.com/-/binary/electron-builder-binaries/'
+  # 0.4.1 上游 C++ 原生组件引用 <experimental/coroutine>，windows-latest 的 MSVC 14.52 触发 STL1011 静态断言；
+  # 编译错误原文给出的兼容宏，仅抑制该弃用错误，不改上游源码。
+  CL: '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS'
 
 jobs:
   build:

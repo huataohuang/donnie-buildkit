@@ -37,6 +37,20 @@ def patch_once(path: Path, old: str, new: str, label: str) -> None:
     print(f"  patched: {label}")
 
 
+def patch_all(path: Path, old: str, new: str, expected: int, label: str) -> None:
+    if not path.is_file():
+        fail(f"missing file: {path}")
+    text = path.read_text(encoding="utf8").replace("\r\n", "\n")
+    count = text.count(old)
+    if count == 0 and new in text:
+        print(f"  skip (already applied): {label}")
+        return
+    if count != expected:
+        fail(f"{label}: anchor count={count} (expected {expected}) in {path}")
+    path.write_text(text.replace(old, new), encoding="utf8", newline="\n")
+    print(f"  patched ({count}): {label}")
+
+
 def copy_assets(shell: Path, dsh: Path) -> int:
     """仅复制品牌资产，不覆盖任何 0.4.x 代码文件。"""
     tier1 = shell / "source-overrides" / "tier1"
@@ -145,11 +159,34 @@ def main() -> None:
     eb = dsh / "apps/desktop/scripts/electron-builder-config.mjs"
     patch_once(eb, "productName: 'DeepSeek Harness',", "productName: 'Donnie',", "electron-builder: productName")
     patch_once(eb, "executableName: 'deepseek-harness',", "executableName: 'donnie',", "electron-builder: executableName")
+    patch_once(eb, "protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],",
+               "protocols: [{ name: 'Donnie', schemes: ['dsh'] }],", "electron-builder: protocols")
     patch_once(
         eb,
         r"artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,",
         r"artifactName: `donnie-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,",
         "electron-builder: artifactName",
+    )
+
+    # 6b. 打包后冒烟测试定位可执行文件的硬编码品牌名（productName='Donnie' -> Donnie.exe / Donnie.app）
+    patch_once(
+        dsh / "apps/desktop/scripts/desktop-build-paths.mjs",
+        "    return { executable: join(directory, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(directory, 'resources') }\n"
+        "  }\n"
+        "  const root = join(directory, 'DeepSeek Harness.app', 'Contents')\n"
+        "  return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }",
+        "    return { executable: join(directory, windows ? 'Donnie.exe' : 'donnie'), resources: join(directory, 'resources') }\n"
+        "  }\n"
+        "  const root = join(directory, 'Donnie.app', 'Contents')\n"
+        "  return { executable: join(root, 'MacOS', 'Donnie'), resources: join(root, 'Resources') }",
+        "desktop-build-paths.mjs: unpackedDesktopPaths brand names",
+    )
+    patch_all(
+        dsh / "apps/desktop/scripts/package-target.ts",
+        "'DeepSeek Harness.app'",
+        "'Donnie.app'",
+        2,
+        "package-target.ts: mac app bundle name",
     )
 
     # 7. 品牌资产

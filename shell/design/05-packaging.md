@@ -437,7 +437,7 @@ Windows 无 `sha256sum` 时用 `Get-FileHash -Algorithm SHA256` 或 Python 逐�
 | --- | --- | --- |
 | `win-x64` | PASS（Run 52981057161） | `donnie-0.4.1-alpha.1-win-x64-unsigned.exe`，打包后冒烟（含 `Donnie.exe` 启动、Office 转换、CLI 离线插件）全过 |
 | `mac-arm64` | PASS（Run 52988100021） | `donnie-0.4.1-alpha.1-mac-arm64-unsigned.dmg`，12/12 门禁 + 冒烟全过 |
-| `mac-x64` | 见仓库最新 Run | 已修复 Xcode Swift 6 并发与 Office 冷启动超时两项上游兼容问题 |
+| `mac-x64` | PASS（Run 52996095478） | `donnie-0.4.1-alpha.1-mac-x64-unsigned.dmg`，12/12 门禁 + 冒烟全过；已修复 Xcode Swift 6 并发与 Office 冷启动超时两项上游兼容问题 |
 
 **分发注意**：当前产物为未签名包，Windows 会触发 SmartScreen 提示；macOS 首次打开需 `xattr -cr <app/dmg>` 或复用 `arm64-gate.yml` 的 ad-hoc 重签流程。正式对外分发需在 GitHub Secrets 配置 Windows PFX / Apple Developer 证书，严禁把证书或密钥写入仓库。
 

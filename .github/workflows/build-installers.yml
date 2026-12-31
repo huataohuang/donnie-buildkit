@@ -1,0 +1,100 @@
+name: Donnie 在线封装（0.4.x 融合 canary）
+
+# 在 GitHub 托管 runner 上把 shell/ 的 Donnie 品牌壳与 DSH 0.4.x 源码融合，
+# 产出 Win / macOS 未签名安装包。采用「最小覆盖」策略：
+#   仅覆盖品牌资产 + 5 个精确合并点 + 插件预装，不整文件覆盖 tier1 的 0.2.2 代码文件
+#   （阶段 0 差异评估显示 5 个代码文件与 0.4.1 差 239–872 行，且 2 个上游文件已删除）。
+# 产物为未签名包：Win 会触发 SmartScreen，macOS arm64 需 xattr -cr / ad-hoc 重签
+#   （可复用仓库现有 arm64-gate.yml 的重签与 59 条门禁流程）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      dsh_ref:
+        description: 'DSH fork 分支或 tag'
+        required: true
+        default: 'master'
+        type: string
+      target:
+        description: '打包目标'
+        required: true
+        default: 'win-x64'
+        type: choice
+        options:
+          - win-x64
+          - mac-arm64
+          - mac-x64
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: ''
+  NODE_USE_ENV_PROXY: '1'
+  ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/'
+  ELECTRON_BUILDER_BINARIES_MIRROR: 'https://registry.npmmirror.com/-/binary/electron-builder-binaries/'
+
+jobs:
+  build:
+    name: Donnie ${{ inputs.target }} (DSH ${{ inputs.dsh_ref }})
+    runs-on: ${{ inputs.target == 'win-x64' && 'windows-latest' || (inputs.target == 'mac-arm64' && 'macos-15' || 'macos-15-intel') }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout donnie-buildkit (shell assets)
+        uses: actions/checkout@v4
+        with:
+          path: kit-repo
+
+      - name: Checkout DSH fork
+        uses: actions/checkout@v4
+        with:
+          repository: huataohuang/deepseek-harness
+          ref: ${{ inputs.dsh_ref }}
+          path: dsh
+
+      - name: Setup Node 24.22.3
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+
+      - name: Setup pnpm 11.28.5
+        uses: pnpm/action-setup@v4
+        with:
+          version: '11.28.5'
+
+      - name: Apply minimal Donnie overlay
+        run: python kit-repo/shell/tools/overlay-minimal-041.py --dsh dsh --shell kit-repo/shell
+
+      - name: Install dependencies
+        working-directory: dsh
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build workspace (10-gate check)
+        working-directory: dsh
+        run: pnpm run build
+
+      - name: Package Win x64 (unsigned)
+        if: inputs.target == 'win-x64'
+        working-directory: dsh
+        run: pnpm run package:desktop:win:x64:unsigned
+
+      - name: Package macOS arm64 (unsigned)
+        if: inputs.target == 'mac-arm64'
+        working-directory: dsh
+        run: pnpm run package:desktop:mac:arm64:unsigned
+
+      - name: Package macOS x64 (unsigned)
+        if: inputs.target == 'mac-x64'
+        working-directory: dsh
+        run: pnpm run package:desktop:mac:x64:unsigned
+
+      - name: Upload installers and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: donnie-${{ inputs.target }}-${{ inputs.dsh_ref }}
+          path: |
+            dsh/apps/desktop/.desktop-build/targets/**/unsigned-artifacts/**/*
+            dsh/apps/desktop/.desktop-build/targets/**/*.exe
+            dsh/apps/desktop/.desktop-build/targets/**/*.dmg
+          if-no-files-found: warn
